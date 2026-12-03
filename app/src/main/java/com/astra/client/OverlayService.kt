@@ -7,12 +7,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -27,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
@@ -39,6 +42,7 @@ class OverlayService : Service() {
     private var crosshair: CrosshairView? = null
     private var timerHud: TextView? = null
     private var refreshHud: TextView? = null
+    private var batteryHud: TextView? = null
     private var timerStart = 0L
     private var colorIndex = 0
     private val crosshairColors = intArrayOf(Color.WHITE, Color.CYAN, Color.YELLOW, Color.MAGENTA, Color.GREEN)
@@ -69,6 +73,7 @@ class OverlayService : Service() {
         removeView(crosshair)
         removeView(timerHud)
         removeView(refreshHud)
+        removeView(batteryHud)
         panel = null
         bubble = null
         crosshair = null
@@ -201,6 +206,7 @@ class OverlayService : Service() {
         addModuleSwitch(root, "Dynamic Crosshair", "crosshair", "Centered aiming reference")
         addModuleSwitch(root, "Session Timer", "timer", "Time since this session started")
         addModuleSwitch(root, "Screen Refresh HUD", "refresh", "Display refresh rate in Hz")
+        addModuleSwitch(root, "Battery HUD", "battery", "Device battery and charging status")
 
         val colorButton = text("CROSSHAIR COLOR  ·  ${colorName()}", 11f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
@@ -214,6 +220,9 @@ class OverlayService : Service() {
             }
         }
         root.addView(colorButton, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
+        root.addView(text("Game FPS, coordinates, X-ray, freecam and other game-state features are not available in this external overlay.", 10f, Color.rgb(150, 160, 185), false).apply {
+            setPadding(dp(2), dp(9), dp(2), 0)
+        })
         root.addView(text("Drag the A bubble to move it. Place it over the old badge to cover it.", 10f, Color.rgb(150, 160, 185), false).apply {
             setPadding(dp(2), dp(9), dp(2), 0)
         })
@@ -282,6 +291,18 @@ class OverlayService : Service() {
             refreshHud = null
         }
         if (refreshOn) updateRefreshRate()
+
+        val batteryOn = prefs.getBoolean("battery", false)
+        if (batteryOn && batteryHud == null) showBattery()
+        if (!batteryOn && batteryHud != null) {
+            handler.removeCallbacks(batteryTick)
+            removeView(batteryHud)
+            batteryHud = null
+        }
+        if (batteryOn && batteryHud != null) {
+            handler.removeCallbacks(batteryTick)
+            handler.post(batteryTick)
+        }
     }
 
     private fun showCrosshair() {
@@ -382,6 +403,38 @@ class OverlayService : Service() {
         }, 2000)
     }
 
+    private fun showBattery() {
+        val view = text("BATTERY --%", 11f, Color.WHITE, true).apply {
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = rounded(Color.argb(220, 18, 24, 39), dp(9))
+        }
+        batteryHud = view
+        attach(view, overlayParams(-2, -2).apply {
+            gravity = Gravity.BOTTOM or Gravity.LEFT
+            x = dp(12)
+            y = dp(42)
+        })
+    }
+
+    private val batteryTick = object : Runnable {
+        override fun run() {
+            val view = batteryHud ?: return
+            val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val percent = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+            val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+            view.text = if (percent >= 0) {
+                if (charging) "BATTERY " + percent + "% · CHARGING" else "BATTERY " + percent + "%"
+            } else {
+                "BATTERY --%"
+            }
+            handler.postDelayed(this, 15000)
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun windowManagerDefaultRefresh(): Float? = wm.defaultDisplay?.refreshRate
 
@@ -390,7 +443,15 @@ class OverlayService : Service() {
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
 
     private fun attach(view: View, params: WindowManager.LayoutParams) {
-        try { wm.addView(view, params) } catch (_: Exception) { }
+        try {
+            wm.addView(view, params)
+        } catch (error: Exception) {
+            Toast.makeText(
+                this,
+                "Overlay could not be displayed: " + (error.message ?: "system error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun safeUpdate(view: View, params: WindowManager.LayoutParams) {
