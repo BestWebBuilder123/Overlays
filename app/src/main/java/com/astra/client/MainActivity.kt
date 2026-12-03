@@ -157,7 +157,7 @@ class MainActivity : Activity() {
     }
 
     private fun launchMinecraft() {
-        val intent = packageManager.getLaunchIntentForPackage(MINECRAFT_PACKAGE)
+        val intent = findMinecraftLaunchIntent()
         if (intent == null) {
             refreshMinecraftStatus()
             Toast.makeText(this, "Minecraft is installed but has no launchable activity.", Toast.LENGTH_LONG).show()
@@ -171,7 +171,7 @@ class MainActivity : Activity() {
     }
 
     private fun isMinecraftInstalled(): Boolean =
-        packageManager.getLaunchIntentForPackage(MINECRAFT_PACKAGE) != null
+        findMinecraftLaunchIntent() != null
 
     private fun refreshMinecraftStatus() {
         val installed = isMinecraftInstalled()
@@ -243,7 +243,12 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    private fun findMinecraftLaunchIntent(): Intent? =
+        MINECRAFT_PACKAGES.firstNotNullOfOrNull { packageName ->
+            packageManager.getLaunchIntentForPackage(packageName)
+        }
+
     companion object {
-        private const val MINECRAFT_PACKAGE = "com.mojang.minecraftpe"
+        private val MINECRAFT_PACKAGES = arrayOf("sdevtech.original", "com.mojang.minecraftpe")
     }
 }
