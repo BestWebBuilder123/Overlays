@@ -1,6 +1,7 @@
 package com.astra.client
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -14,6 +15,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private val bg = Color.rgb(10, 12, 19)
@@ -21,6 +23,9 @@ class MainActivity : Activity() {
     private val accent = Color.rgb(104, 129, 255)
     private val muted = Color.rgb(157, 166, 190)
     private var startAfterPermission = false
+    private var launchAfterPermission = false
+    private var minecraftStatusView: TextView? = null
+    private var openMinecraftButton: Button? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,10 +34,16 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (startAfterPermission && Settings.canDrawOverlays(this)) {
+        if (startAfterPermission) {
             startAfterPermission = false
-            startOverlay()
+            if (Settings.canDrawOverlays(this)) startOverlay()
         }
+        if (launchAfterPermission) {
+            launchAfterPermission = false
+            if (Settings.canDrawOverlays(this)) startOverlay()
+            launchMinecraft()
+        }
+        refreshMinecraftStatus()
     }
 
     private fun render() {
@@ -42,7 +53,7 @@ class MainActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(30), dp(22), dp(26))
+            setPadding(dp(22), dp(30), dp(22), dp(28))
             setBackgroundColor(bg)
         }
         scroll.addView(root)
@@ -56,66 +67,149 @@ class MainActivity : Activity() {
             background = rounded(accent, dp(17))
         }
         root.addView(mark, LinearLayout.LayoutParams(dp(52), dp(52)))
-
         root.addView(label("ASTRA CLIENT", 26f, Color.WHITE, true).apply {
-            setPadding(0, dp(20), 0, dp(4))
+            setPadding(0, dp(18), 0, dp(4))
         })
-        root.addView(label("A lightweight floating module overlay", 14f, muted, false))
+        root.addView(label("Bedrock companion overlay", 14f, muted, false))
 
-        val status = LinearLayout(this).apply {
+        val gameCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(panel, dp(18))
             setPadding(dp(16), dp(15), dp(16), dp(15))
         }
-        status.addView(label("READY TO CONNECT", 12f, accent, true))
-        status.addView(label("Works above Minecraft Bedrock using Android's overlay permission. It does not modify the game APK.", 13f, Color.WHITE, false).apply {
+        gameCard.addView(label("MINECRAFT BEDROCK", 12f, accent, true))
+        minecraftStatusView = label("Checking for Minecraft…", 13f, Color.WHITE, false).apply {
             setPadding(0, dp(8), 0, 0)
+        }
+        gameCard.addView(minecraftStatusView)
+        openMinecraftButton = actionButton("OPEN MINECRAFT", accent).apply {
+            setOnClickListener { handleOpenMinecraft() }
+        }
+        gameCard.addView(openMinecraftButton, LinearLayout.LayoutParams(-1, dp(50)).apply {
+            topMargin = dp(14)
         })
-        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+        root.addView(gameCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
 
-        root.addView(label("MODULES", 12f, muted, true).apply {
+        root.addView(label("AVAILABLE OVERLAY MODULES  ·  4", 12f, muted, true).apply {
             setPadding(0, dp(25), 0, dp(9))
         })
-        addModuleCard(root, "Dynamic Crosshair", "A centered crosshair drawn above the game.")
-        addModuleCard(root, "Session Timer", "A compact timer that tracks this play session.")
-        addModuleCard(root, "Screen Refresh HUD", "Shows your display refresh rate in Hz, not game FPS.")
+        addModuleCard(root, "Dynamic Crosshair", "A screen-centre visual marker. It is not connected to Minecraft aim data.", true)
+        addModuleCard(root, "Session Timer", "Tracks elapsed time from when the module is enabled.", true)
+        addModuleCard(root, "Display Refresh HUD", "Shows the Android display refresh rate in Hz, not Minecraft FPS.", true)
+        addModuleCard(root, "Battery HUD", "Shows device battery percentage and charging status.", true)
 
-        val start = actionButton("START FLOATING CLIENT", accent)
+        root.addView(label("NOT AVAILABLE IN THIS BUILD", 12f, muted, true).apply {
+            setPadding(0, dp(22), 0, dp(9))
+        })
+        val unavailable = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(panel, dp(14))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        unavailable.addView(label("Game FPS · Coordinates · X-Ray / ESP · Freecam · Reach · Auto-click", 13f, Color.WHITE, true))
+        unavailable.addView(label(
+            "These require integration with Minecraft itself. They are intentionally shown as unavailable, not as pretend switches.",
+            12f, muted, false
+        ).apply { setPadding(0, dp(7), 0, 0) })
+        root.addView(unavailable, LinearLayout.LayoutParams(-1, -2))
+
+        val start = actionButton("START FLOATING OVERLAY", Color.rgb(48, 55, 75))
         start.setOnClickListener {
             if (Settings.canDrawOverlays(this)) {
                 startOverlay()
+                Toast.makeText(this, "Astra overlay started", Toast.LENGTH_SHORT).show()
             } else {
                 startAfterPermission = true
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-                startActivity(intent)
+                requestOverlayPermission()
             }
         }
-        root.addView(start, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(24) })
+        root.addView(start, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(20) })
 
         val stop = actionButton("STOP OVERLAY", Color.rgb(48, 55, 75))
         stop.setOnClickListener {
             stopService(Intent(this, OverlayService::class.java))
+            Toast.makeText(this, "Astra overlay stopped", Toast.LENGTH_SHORT).show()
         }
-        root.addView(stop, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
+        root.addView(stop, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) })
 
         root.addView(label(
-            "REPLACING THE OLD BUTTON\nWhen Minecraft is open, drag the Astra bubble over the old floating badge. The new bubble sits above app windows and catches taps in its area. The old code itself remains inside the supplied APK.",
+            "Astra runs as a separate Android overlay. It does not inject code into Minecraft or change the supplied game APK. Grant “Display over other apps” permission for the HUD modules to appear.",
             12f, muted, false
-        ).apply { setPadding(0, dp(22), 0, 0) })
+        ).apply { setPadding(0, dp(18), 0, 0) })
 
+        refreshMinecraftStatus()
         setContentView(scroll)
     }
 
-    private fun addModuleCard(root: LinearLayout, title: String, detail: String) {
+    private fun handleOpenMinecraft() {
+        if (!isMinecraftInstalled()) {
+            refreshMinecraftStatus()
+            Toast.makeText(this, "Minecraft Bedrock was not detected on this device.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            launchAfterPermission = true
+            requestOverlayPermission()
+            return
+        }
+        startOverlay()
+        launchMinecraft()
+    }
+
+    private fun launchMinecraft() {
+        val intent = packageManager.getLaunchIntentForPackage(MINECRAFT_PACKAGE)
+        if (intent == null) {
+            refreshMinecraftStatus()
+            Toast.makeText(this, "Minecraft is installed but has no launchable activity.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Could not open Minecraft.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun isMinecraftInstalled(): Boolean =
+        packageManager.getLaunchIntentForPackage(MINECRAFT_PACKAGE) != null
+
+    private fun refreshMinecraftStatus() {
+        val installed = isMinecraftInstalled()
+        minecraftStatusView?.text = if (installed) {
+            "Detected · Minecraft Bedrock is installed."
+        } else {
+            "Not detected · Install Minecraft Bedrock first."
+        }
+        openMinecraftButton?.isEnabled = installed
+        openMinecraftButton?.alpha = if (installed) 1f else 0.45f
+    }
+
+    private fun requestOverlayPermission() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
+    }
+
+    private fun addModuleCard(root: LinearLayout, title: String, detail: String, available: Boolean) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(panel, dp(14))
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
-        card.addView(label(title, 15f, Color.WHITE, true))
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(label(title, 15f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(label(
+            if (available) "AVAILABLE" else "UNAVAILABLE",
+            9f,
+            if (available) Color.rgb(132, 220, 170) else Color.rgb(235, 173, 120),
+            true
+        ))
+        card.addView(header)
         card.addView(label(detail, 12f, muted, false).apply { setPadding(0, dp(5), 0, 0) })
         root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
@@ -148,4 +242,8 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val MINECRAFT_PACKAGE = "com.mojang.minecraftpe"
+    }
 }
