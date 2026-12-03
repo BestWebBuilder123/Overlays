@@ -46,6 +46,30 @@ class MainActivity : Activity() {
         refreshMinecraftStatus()
     }
 
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_EXPORT_SURVIVAL || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            contentResolver.openOutputStream(uri)?.use { output ->
+                SurvivalPack.writeTo(output)
+            } ?: throw IllegalStateException("Could not open the selected destination")
+            Toast.makeText(this, "Astra Survival pack exported. Opening Minecraft import…", Toast.LENGTH_LONG).show()
+            val openPack = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/octet-stream")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            try {
+                startActivity(openPack)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "Pack saved. Open AstraSurvival.mcpack from Files and choose Minecraft.", Toast.LENGTH_LONG).show()
+            }
+        } catch (error: Exception) {
+            Toast.makeText(this, "Export failed: ${error.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun render() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(bg)
@@ -89,6 +113,38 @@ class MainActivity : Activity() {
             topMargin = dp(14)
         })
         root.addView(gameCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+
+        val survivalCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(panel, dp(18))
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+        }
+        survivalCard.addView(label("SURVIVAL  /  WORLD HUD", 12f, accent, true))
+        survivalCard.addView(label(
+            "Coordinates · Chunk coordinates · Nearby entity count · Biome · Dimension · Time of day · Light level",
+            13f, Color.WHITE, true
+        ).apply { setPadding(0, dp(8), 0, dp(5)) })
+        survivalCard.addView(label(
+            "Exports an optional Bedrock behavior pack. Import it into Minecraft, then enable it in the world’s Behavior Packs settings. The HUD runs in-game through the official Script API.",
+            12f, muted, false
+        ))
+        val exportSurvival = actionButton("EXPORT SURVIVAL ADD-ON  ·  .MCPACK", accent)
+        exportSurvival.setOnClickListener {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_TITLE, "AstraSurvival.mcpack")
+            }
+            startActivityForResult(intent, REQUEST_EXPORT_SURVIVAL)
+        }
+        survivalCard.addView(exportSurvival, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(13)
+        })
+        survivalCard.addView(label(
+            "CHUNK BORDER LINES  ·  Not available through the stable Bedrock Script API. Chunk coordinates are included instead.",
+            11f, Color.rgb(235, 173, 120), false
+        ).apply { setPadding(0, dp(10), 0, 0) })
+        root.addView(survivalCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22) })
 
         root.addView(label("AVAILABLE OVERLAY MODULES  ·  4", 12f, muted, true).apply {
             setPadding(0, dp(25), 0, dp(9))
@@ -249,6 +305,7 @@ class MainActivity : Activity() {
         }
 
     companion object {
+        private const val REQUEST_EXPORT_SURVIVAL = 410
         private val MINECRAFT_PACKAGES = arrayOf("sdevtech.original", "com.mojang.minecraftpe")
     }
 }
