@@ -319,7 +319,7 @@ class OverlayService : Service() {
             canvas.drawLine(cx, cy - gap - len, cx, cy - gap, paint)
             canvas.drawLine(cx, cy + gap, cx, cy + gap + len, paint)
             paint.style = Paint.Style.FILL
-            canvas.drawCircle(cx, cy, dp(1.5).toFloat(), paint)
+            canvas.drawCircle(cx, cy, dp(2).toFloat(), paint)
             paint.style = Paint.Style.STROKE
         }
     }
