@@ -223,7 +223,7 @@ class MainActivity : Activity() {
         pageHost.addView(label(
             "Astra separates Android overlays from actual in-world add-on features. In-game modules are exported as a Bedrock behavior pack and must be enabled in the world settings.",
             12f, textMuted, false
-        }.apply { setPadding(0, dp(7), 0, 0) })
+        ).apply { setPadding(0, dp(7), 0, 0) })
     }
 
     private fun renderModules() {
