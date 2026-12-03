@@ -1,22 +1,25 @@
 # Astra Client
 
-A lightweight Android floating module overlay for Minecraft Bedrock.
+Astra Client is an Android companion overlay for Minecraft Bedrock. It is not a native Minecraft client or an injected game mod.
 
-## Modules
-- **Dynamic Crosshair** — draws a centered crosshair over the game. Crosshair color can be cycled in the module menu.
-- **Session Timer** — displays elapsed session time.
-- **Screen Refresh HUD** — shows Android display refresh rate in Hz. This is not the game's FPS.
-- **Movable floating button** — opens the module panel and can be dragged over the old badge in the supplied Minecraft APK.
+## Available overlay modules
+- **Dynamic Crosshair** — draws a screen-centre marker. It is not connected to Minecraft aim data.
+- **Session Timer** — displays elapsed time from when enabled.
+- **Display Refresh HUD** — reports Android display refresh rate in Hz, not in-game FPS.
+- **Battery HUD** — reports device battery percentage and charging status.
+- **Movable floating button** — opens the module panel and can be dragged around the screen.
+
+## Minecraft launch
+The main screen checks for the Minecraft Bedrock package `com.mojang.minecraftpe` and provides an **Open Minecraft** button. If Android's overlay permission has not been granted, Astra asks for it and then launches Minecraft when you return to Astra.
+
+## Not included
+Game FPS, coordinates, X-ray/ESP, freecam, reach, auto-click, and other game-state modules are not implemented. Those require integration with the Minecraft game itself; Astra does not read private game state or modify the game APK. The old `com.modscraft.mcpepatch` component remains inside the supplied Minecraft APK and is not removed by this app.
 
 ## Build
-A GitHub Actions workflow builds the debug APK automatically when changes are pushed to `main`. Open the repository's **Actions** tab, choose **Build Astra Client APK**, and download the `AstraClient-debug` artifact from the successful run.
+GitHub Actions builds a debug APK when changes are pushed to `main`. Open **Actions** → **Build Astra Client APK** → the successful run → download `AstraClient-debug`.
 
 ## Install
 1. Install the debug APK on Android.
-2. Grant **Display over other apps** permission when prompted.
-3. Tap **Start Floating Client**.
-4. Open Minecraft Bedrock.
-5. Drag the Astra `A` bubble over the old floating badge if you want to cover it visually; tap Astra to open modules.
-
-## Compatibility boundary
-This is an external overlay companion, not a native Minecraft engine mod. It does not read private game state and cannot provide native modules such as X-ray, reach, freecam, coordinates, auto-click, or true game-FPS measurement. The supplied Minecraft APK's old `com.modscraft.mcpepatch` button remains embedded in that APK; Astra can cover it visually, but does not remove or alter Minecraft's embedded code.
+2. Open Astra Client and grant **Display over other apps** permission.
+3. Tap **Open Minecraft** to start the game with Astra's overlay running.
+4. Tap the floating Astra bubble to open the module panel.
