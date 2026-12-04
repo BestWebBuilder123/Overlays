@@ -66,7 +66,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildShell()
-        showPage("home")
+        showPage(intent.getStringExtra("open_page") ?: "home")
     }
 
     override fun onResume() {

@@ -177,95 +177,189 @@ class OverlayService : Service() {
         }
     }
 
+    private var panelCategory = "ALL"
+
     private fun showPanel() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(14), dp(13), dp(14), dp(12))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(17, 21, 34))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Color.rgb(69, 83, 130))
+                setColor(Color.rgb(11, 15, 24))
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(57, 72, 94))
             }
-            elevation = dp(18).toFloat()
+            elevation = dp(22).toFloat()
         }
-        val heading = LinearLayout(this).apply {
+
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        heading.addView(text("ASTRA  /  MODULES", 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(36), 1f))
-        val close = text("×", 25f, Color.rgb(175, 188, 230), true).apply {
+        val brandMark = text("A", 18f, Color.rgb(11, 15, 24), true).apply {
+            gravity = Gravity.CENTER
+            background = rounded(Color.rgb(169, 239, 103), dp(10))
+        }
+        header.addView(brandMark, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        brand.addView(text("ASTRA CLIENT", 15f, Color.WHITE, true))
+        brand.addView(text("MODULE CONTROL  /  1.4", 8f, Color.rgb(137, 151, 168), true).apply {
+            letterSpacing = 0.12f
+            setPadding(0, dp(2), 0, 0)
+        })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val close = text("×", 27f, Color.rgb(185, 198, 218), true).apply {
             gravity = Gravity.CENTER
             setOnClickListener { togglePanel() }
         }
-        heading.addView(close, LinearLayout.LayoutParams(dp(34), dp(36)))
-        root.addView(heading)
-        root.addView(text("VISUAL OVERLAY MODULES", 10f, Color.rgb(120, 145, 255), true).apply {
-            setPadding(0, dp(2), 0, dp(9))
-        })
+        header.addView(close, LinearLayout.LayoutParams(dp(38), dp(42)))
+        root.addView(header)
 
-        addModuleSwitch(root, "Dynamic Crosshair", "crosshair", "Centered aiming reference")
-        addModuleSwitch(root, "Session Timer", "timer", "Time since this session started")
-        addModuleSwitch(root, "Screen Refresh HUD", "refresh", "Display refresh rate in Hz")
-        addModuleSwitch(root, "Battery HUD", "battery", "Device battery and charging status")
-
-        val colorButton = text("CROSSHAIR COLOR  ·  ${colorName()}", 11f, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(Color.rgb(39, 47, 72), dp(10))
-            setPadding(dp(8), dp(11), dp(8), dp(11))
-            setOnClickListener {
-                colorIndex = (colorIndex + 1) % crosshairColors.size
-                prefs.edit().putInt("crosshair_color", colorIndex).apply()
-                updateCrosshairColor()
-                text = "CROSSHAIR COLOR  ·  ${colorName()}"
-            }
-        }
-        root.addView(colorButton, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
-        root.addView(text("Game FPS, coordinates, X-ray, freecam and other game-state features are not available in this external overlay.", 10f, Color.rgb(150, 160, 185), false).apply {
-            setPadding(dp(2), dp(9), dp(2), 0)
-        })
-        root.addView(text("Drag the A bubble to move it. Place it over the old badge to cover it.", 10f, Color.rgb(150, 160, 185), false).apply {
-            setPadding(dp(2), dp(9), dp(2), 0)
-        })
-
-        val scroll = ScrollView(this).apply { isFillViewport = false; addView(root) }
-        val p = overlayParams(dp(280), -2).apply {
-            gravity = Gravity.TOP or Gravity.LEFT
-            x = (bubbleX + dp(58)).coerceAtMost(resources.displayMetrics.widthPixels - dp(292)).coerceAtLeast(dp(8))
-            y = (bubbleY + dp(2)).coerceAtLeast(dp(12))
-        }
-        attach(scroll, p)
-        panel = scroll
-    }
-
-    private fun addModuleSwitch(root: LinearLayout, title: String, key: String, description: String) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(8), dp(8), dp(7))
-            background = rounded(Color.rgb(27, 33, 51), dp(11))
-        }
-        val row = LinearLayout(this).apply {
+        val summary = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            background = rounded(Color.rgb(20, 29, 41), dp(10))
+            setPadding(dp(11), dp(9), dp(11), dp(9))
         }
-        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(text(title, 12f, Color.WHITE, true))
-        labels.addView(text(description, 10f, Color.rgb(145, 155, 180), false).apply {
-            setPadding(0, dp(2), 0, 0)
-        })
-        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        val toggle = Switch(this).apply {
-            isChecked = prefs.getBoolean(key, false)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean(key, checked).apply()
-                if (key == "timer" && checked) {
-                    prefs.edit().putLong("timer_start", SystemClock.elapsedRealtime()).apply()
+        summary.addView(text("12 MODULES", 9f, Color.rgb(169, 239, 103), true), LinearLayout.LayoutParams(0, -2, 1f))
+        summary.addView(text("4 ANDROID  ·  8 IN-GAME PACK", 8f, Color.rgb(157, 171, 190), true))
+        root.addView(summary, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, dp(10))
+        }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun drawTabBar() {
+            tabs.removeAllViews()
+            listOf("ALL", "HUD", "SURVIVAL").forEach { category ->
+                val selected = panelCategory == category
+                val tab = text(category, 9f, if (selected) Color.rgb(11, 15, 24) else Color.rgb(151, 164, 184), true).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(if (selected) Color.rgb(169, 239, 103) else Color.rgb(24, 32, 46), dp(8))
+                    setPadding(dp(13), dp(10), dp(13), dp(10))
+                    setOnClickListener {
+                        panelCategory = category
+                        drawTabBar()
+                        drawModuleList()
+                    }
                 }
-                refreshModules()
+                tabs.addView(tab, LinearLayout.LayoutParams(0, dp(37), 1f).apply {
+                    marginEnd = dp(6)
+                })
             }
         }
-        row.addView(toggle)
-        card.addView(row)
-        root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        fun drawModuleList() {
+            body.removeAllViews()
+            val entries = listOf(
+                Triple("Dynamic Crosshair", "crosshair", "Screen-centre reference  ·  ANDROID"),
+                Triple("Session Timer", "timer", "Elapsed session time  ·  ANDROID"),
+                Triple("Display Refresh", "refresh", "Phone display refresh rate  ·  ANDROID"),
+                Triple("Battery HUD", "battery", "Battery and charging status  ·  ANDROID"),
+                Triple("Coordinates", "surv_xyz", "Live X / Y / Z position  ·  IN-GAME PACK"),
+                Triple("Chunk Coordinates", "surv_chunk", "Current chunk X / Z  ·  IN-GAME PACK"),
+                Triple("Chunk Borders", "surv_chunk_borders", "Particle outline around your chunk  ·  IN-GAME PACK"),
+                Triple("Entity Counter", "surv_entities", "Nearby entity count  ·  IN-GAME PACK"),
+                Triple("Biome Display", "surv_biome", "Current biome name  ·  IN-GAME PACK"),
+                Triple("Dimension Display", "surv_dimension", "Overworld / Nether / End  ·  IN-GAME PACK"),
+                Triple("World Clock", "surv_time", "In-game time  ·  IN-GAME PACK"),
+                Triple("Light Level", "surv_light", "Current block light level  ·  IN-GAME PACK")
+            )
+            val visible = entries.filter { (_, key, _) ->
+                when (panelCategory) {
+                    "HUD" -> key in setOf("crosshair", "timer", "refresh", "battery")
+                    "SURVIVAL" -> key.startsWith("surv_")
+                    else -> true
+                }
+            }
+            body.addView(text(
+                if (panelCategory == "SURVIVAL") "BEDROCK BEHAVIOR PACK MODULES"
+                else if (panelCategory == "HUD") "ANDROID OVERLAY MODULES"
+                else "MODULE LIBRARY",
+                9f, Color.rgb(169, 239, 103), true
+            ).apply { setPadding(dp(2), 0, 0, dp(8)) })
+            visible.forEach { (title, key, description) ->
+                val survival = key.startsWith("surv_")
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(11), dp(10), dp(8), dp(10))
+                    background = rounded(Color.rgb(20, 28, 41), dp(11))
+                }
+                val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                labels.addView(text(title, 12f, Color.WHITE, true))
+                labels.addView(text(description, 9f, Color.rgb(145, 159, 179), false).apply {
+                    setPadding(0, dp(3), 0, 0)
+                })
+                card.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+                val enabled = if (survival) prefs.getBoolean(key, key != "surv_chunk_borders")
+                    else prefs.getBoolean(key, false)
+                val toggle = Switch(this).apply {
+                    isChecked = enabled
+                    setOnCheckedChangeListener { _, checked ->
+                        prefs.edit().putBoolean(key, checked).apply()
+                        if (key == "timer" && checked) {
+                            prefs.edit().putLong("timer_start", SystemClock.elapsedRealtime()).apply()
+                        }
+                        if (!survival) refreshModules()
+                    }
+                }
+                card.addView(toggle)
+                body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            }
+
+            if (panelCategory == "HUD") {
+                val colorButton = text("CROSSHAIR COLOR  ·  ${colorName()}", 10f, Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(Color.rgb(35, 46, 65), dp(10))
+                    setPadding(dp(8), dp(12), dp(8), dp(12))
+                    setOnClickListener {
+                        colorIndex = (colorIndex + 1) % crosshairColors.size
+                        prefs.edit().putInt("crosshair_color", colorIndex).apply()
+                        updateCrosshairColor()
+                        text = "CROSSHAIR COLOR  ·  ${colorName()}"
+                    }
+                }
+                body.addView(colorButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            }
+            if (panelCategory == "SURVIVAL") {
+                body.addView(text(
+                    "These switches choose what goes into your next .mcpack export. They do not inject code into Minecraft.",
+                    9f, Color.rgb(137, 151, 168), false
+                ).apply { setPadding(dp(2), dp(8), dp(2), dp(4)) })
+                val builder = text("OPEN SURVIVAL PACK BUILDER  ↗", 10f, Color.rgb(11, 15, 24), true).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(Color.rgb(169, 239, 103), dp(10))
+                    setPadding(dp(8), dp(13), dp(8), dp(13))
+                    setOnClickListener {
+                        startActivity(Intent(this@OverlayService, MainActivity::class.java).apply {
+                            putExtra("open_page", "survival")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        })
+                        togglePanel()
+                    }
+                }
+                body.addView(builder, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            }
+        }
+        root.addView(tabs)
+        drawTabBar()
+        drawModuleList()
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val p = overlayParams(dp(390), (resources.displayMetrics.heightPixels * 0.82f).toInt()).apply {
+            gravity = Gravity.CENTER
+            flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        }
+        attach(root, p)
+        panel = root
     }
 
     private fun refreshModules() {
