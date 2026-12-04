@@ -232,6 +232,7 @@ class OverlayService : Service() {
             setPadding(0, dp(12), 0, dp(10))
         }
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lateinit var drawModuleList: () -> Unit
         fun drawTabBar() {
             tabs.removeAllViews()
             listOf("ALL", "HUD", "SURVIVAL").forEach { category ->
@@ -251,7 +252,7 @@ class OverlayService : Service() {
                 })
             }
         }
-        fun drawModuleList() {
+        drawModuleList = {
             body.removeAllViews()
             val entries = listOf(
                 Triple("Dynamic Crosshair", "crosshair", "Screen-centre reference  ·  ANDROID"),
